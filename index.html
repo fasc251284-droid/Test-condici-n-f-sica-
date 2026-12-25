@@ -284,7 +284,7 @@ nav a.on::before{content:'';position:absolute;top:-8px;left:50%;transform:transl
     </button>
     <div class="autosave"><i></i>Guardado automático</div>
   </div>
-  <div class="hsub">Test de Condición Física · Prof. Felipe Sanhueza Cárdenas · v<span id="vtag">52</span></div>
+  <div class="hsub">Test de Condición Física · v<span id="vtag">53</span></div>
   <select id="pillSel" class="pillsel"></select>
 </header>
 
@@ -302,7 +302,7 @@ nav a.on::before{content:'';position:absolute;top:-8px;left:50%;transform:transl
 <div class="toast" id="toast"></div>
 
 <script>
-const VER='52';
+const VER='53';
 
 /* Autoactualizacion: si en el servidor hay una version mas nueva, recarga solo */
 setTimeout(()=>{
@@ -323,22 +323,14 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations()
   .then(rs=>rs.forEach(r=>{const sc=(r.scope||'');if(sc.replace(/https?:\/\/[^/]+/,'')==='/')r.unregister()}))
   .catch(()=>{});
   navigator.serviceWorker.register('sw.js').catch(()=>{});}
-if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{})}
 
 const KEY='cjp2_tcf_v2';
 const uid=()=>Math.random().toString(36).slice(2,9);
-const hoy=()=>new Date().toISOString().slice(0,10);
+/* Fecha de Chile, no UTC: después de las 21:00 daba el día siguiente */
+const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const ANIO=()=>{const d=new Date();return d.getMonth()<2?d.getFullYear()-1:d.getFullYear()};
 const num=v=>{if(v===undefined||v===null||v==='')return null;const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
 const fmt=(x,d=2)=>x===null?'—':x.toFixed(d).replace('.',',');
-
-const D5=[["Estudiante 16"],["Estudiante 13"],["Estudiante 19"],
-["Estudiante 12"],["Estudiante 09"],["Estudiante 14"],
-["Estudiante 02"],["Estudiante 10"],["Estudiante 17"],
-["Estudiante 04"],["Estudiante 15"],["Estudiante 03"],
-["Estudiante 18"],["Estudiante 05"],["Estudiante 20"],
-["Estudiante 06"],["Estudiante 21"],["Estudiante 08"],
-["Estudiante 07"],["Estudiante 01"],["Estudiante 22"],
-["Estudiante 11"],["Estudiante 23"]];
 
 function seed(){
   const db={
@@ -353,24 +345,26 @@ function seed(){
     cursos:[],adaptaciones:{},activo:null,alumno:null
   };
   const c5={id:uid(),n:'5º Básico',alumnos:[]};
-  D5.forEach(f=>{c5.alumnos.push({id:uid(),n:f[0]})});
   db.cursos.push(c5);
   ['6º Básico','7º Básico','8º Básico'].forEach(n=>{db.cursos.push({id:uid(),n:n,alumnos:[]})});
   db.activo=c5.id;
-  db.alumno=c5.alumnos[0].id;
   return db;
 }
 
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
-if(!DB||!DB.cursos){DB=seed()}
+const HABIA=!!(DB&&DB.cursos);
+if(!HABIA){DB=seed()}
 const _ve=DB.tests&&DB.tests.find(t=>t.id==='vel');
 if(_ve){if(typeof _ve.mts!=='number'){const m=/(\d+)\s*m/.exec(_ve.n);_ve.mts=m?parseInt(m[1],10):20}
   _ve.n='Velocidad';_ve.u='s'}
 const _pl=DB.tests&&DB.tests.find(t=>t.id==='pla');
 if(_pl){_pl.op=['L','NL'];if(typeof _pl.seg!=='number')_pl.seg=30;
   (_pl.evals||[]).forEach(e=>{if(e.val==='P')e.val='NL'})}
-const save=(local)=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar')}if(!local)subirPronto()};
+const save=(local)=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar')}if(!local){marcaLS(PEN,'1');subirPronto()}};
+const PEN='cjp2_tcf_pend',VIS='cjp2_tcf_visto',DUE='cjp2_tcf_dueno',PROFE='cjp2_tcf_profe';
+const leeLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const marcaLS=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600)};
 const curso=()=>DB.cursos.find(c=>c.id===DB.activo)||DB.cursos[0];
 const fcorta=f=>{if(!f)return '—';const p=f.split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0].slice(2):f};
@@ -521,7 +515,7 @@ function vInicio(){
   const alumnos=DB.cursos.reduce((n,x)=>n+x.alumnos.length,0);
 
   let h=`<div class="card hero">
-    <div class="chip"><i></i>Año escolar 2026</div>
+    <div class="chip"><i></i>Año escolar ${ANIO()}</div>
     <h1 class="titulo">Test de Condición Física</h1>
     <p>Registra los seis tests físicos de <span class="oro">5º a 8º básico</span>, con asistencia, resultados por fecha y comparación entre evaluaciones.</p>
   </div>`;
@@ -598,7 +592,7 @@ function vEvaluaciones(){
       <div class="chip"><i></i>En evaluación</div>
       <h1 class="titulo">${nomTest(t)}</h1>
       <div class="meta">${c.alumnos.length} estudiantes${t.u?' · resultado en '+nomUni(t.u):''}${t.tipo==='logro'?' · logrado o no logrado':''}</div>
-      <div class="codigo">EF ${t.id.toUpperCase()} · ${c.n} · 2026</div>
+      <div class="codigo">EF ${t.id.toUpperCase()} · ${c.n} · ${ANIO()}</div>
     </div><div class="tbig">${icoSVG(t.id)}</div></div>
     <div id="extra">${extraHTML()}</div>
     <div class="fecharow"><label for="evalFecha">Fecha</label><input type="date" id="evalFecha" value="${hoy()}"></div>
@@ -666,7 +660,7 @@ function pintarCabTest(){
   const me=document.querySelector('.thero .meta');
   if(me)me.textContent=`${c.alumnos.length} estudiantes`+(t.u?' · resultado en '+nomUni(t.u):'')+(t.tipo==='logro'?' · logrado o no logrado':'');
   const co=document.querySelector('.thero .codigo');
-  if(co)co.textContent=`EF ${t.id.toUpperCase()} · ${c.n} · 2026`;
+  if(co)co.textContent=`EF ${t.id.toUpperCase()} · ${c.n} · ${ANIO()}`;
 }
 
 function refrescar(){
@@ -727,7 +721,7 @@ function vAlumno(){
     <div class="thero"><div class="txt">
       <div class="chip"><i></i>${c.n}</div>
       <h1 class="titulo" style="font-size:23px">${a.n}</h1>
-      <div class="meta">Ficha individual de condición física · 2026</div>
+      <div class="meta">Ficha individual de condición física · ${ANIO()}</div>
     </div></div>
     <div class="mgrid" style="margin-top:14px;margin-bottom:0">
       ${cuadro('m-az','test','Con registro',conReg+'/'+DB.tests.length)}
@@ -797,11 +791,12 @@ function valNum(t,v){
 function mejora(t,ant,act){
   const a=valNum(t,ant), b=valNum(t,act);
   if(a===null||b===null)return null;
-  const d=Math.round((b-a)*10)/10;
+  const k=t.u==='s'?100:10,dec=t.u==='s'?2:1;   // los tiempos se comparan con centésimas
+  const d=Math.round((b-a)*k)/k;
   if(d===0)return {c:'eq',t:'='};
   const bueno = t.mejor==='menor' ? d<0 : d>0;
   const abs=Math.abs(d);
-  const txt=(abs%1===0?abs.toFixed(0):abs.toFixed(1).replace('.',','));
+  const txt=(abs%1===0?abs.toFixed(0):abs.toFixed(dec).replace('.',','));
   const signo = (t.tipo==='logro') ? (d>0?'↑':'↓') : (d>0?'+':'−')+txt;
   return {c:bueno?'up':'down', t:signo};
 }
@@ -884,66 +879,77 @@ function vAdaptaciones(){
   return h;
 }
 
-/* ---------- Sincronizacion con Supabase ---------- */
+/* ---------- Cuenta y sincronizacion ----------
+   Los datos viven en la cuenta de cada profesor (la misma de Evaluaciones EF): nadie mas los ve
+   ni los puede cambiar. Lo registrado sin señal queda marcado y nunca se reemplaza sin preguntar. */
 const SKEY='cjp2_tcf_sync';
-const SY_POR_DEFECTO={url:'https://oktinlfoxjdohjukhwqw.supabase.co',key:'sb_publishable_xcSV6janC_6H0PqWcMvrAg_lyCU6cj1'};
-let SY=Object.assign({},SY_POR_DEFECTO);
-try{const g=JSON.parse(localStorage.getItem(SKEY));if(g&&g.url&&g.key)SY=g}catch(e){}
-let SYNCEST='';
-let _tmr=null;
+const SY={url:'https://oktinlfoxjdohjukhwqw.supabase.co',key:'sb_publishable_xcSV6janC_6H0PqWcMvrAg_lyCU6cj1'};
+const FILA='test-fisico';
+let SB=null,YO=null,SYNCEST='';
+let _tmr=null,_fila=Promise.resolve();
 const hora=()=>new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+const inst=t=>{const v=Date.parse(t||'');return isFinite(v)?v:0};
+const conTrabajo=d=>!!d&&(d.cursos||[]).some(c=>c.alumnos.length)||!!d&&(d.tests||[]).some(t=>(t.evals||[]).length);
 
-function syncListo(){return !!(SY.url&&SY.key)}
-function cab(){return {'apikey':SY.key,'Authorization':'Bearer '+SY.key,'Content-Type':'application/json'}}
 function estado(t){SYNCEST=t;
   const e=document.getElementById('syEstado');if(e)e.textContent=t;
   const a=document.querySelector('.autosave');
-  if(a){const mal=/Error|Sin conexion|No se pudo/.test(t);
+  if(a){const mal=/Error|Sin conexión|Falta subir/.test(t);
     a.classList.toggle('off',mal);
-    a.lastChild.nodeValue=mal?'Sin guardar en la nube':'Guardado automático';}
+    a.lastChild.nodeValue=mal?'Falta subir':YO?'Guardado automático':'Solo en este equipo';}
 }
-
-function detalle(r){
-  return r.text().then(t=>{
-    let m='';
-    try{const j=JSON.parse(t);m=j.message||j.hint||j.details||t}catch(e){m=t}
-    return Promise.reject(r.status+': '+(m||'sin detalle').slice(0,90));
-  }).catch(e=>Promise.reject(typeof e==='string'?e:r.status));
+function preguntar(){return confirm('Hay resultados guardados desde otro equipo que son distintos a los de este.\n\nAceptar: quedarse con los de ESTE equipo.\nCancelar: traer los del OTRO equipo.')}
+function sincronizar(){return (_fila=_fila.then(_sincronizar,_sincronizar))}
+async function _sincronizar(){
+  if(!SB||!YO){estado('Solo en este equipo');return false}
+  estado('Sincronizando…');
+  try{
+    const {data,error}=await SB.from('evaluaciones_ef').select('contenido,actualizado').eq('user_id',YO.id).eq('curso_id',FILA).maybeSingle();
+    if(error)throw error;
+    const otro=data&&inst(data.actualizado)!==inst(leeLS(VIS));
+    const mio=leeLS(PEN)||(otro&&!leeLS(VIS)&&conTrabajo(DB)&&JSON.stringify(DB)!==JSON.stringify(data.contenido));
+    if(data&&otro&&(!mio||!preguntar())){
+      if(data.contenido&&data.contenido.cursos){DB=data.contenido;save(true);marcaLS(VIS,data.actualizado);marcaLS(PEN,null);render()}
+      estado('Al día · '+hora());return true;
+    }
+    if(data&&!mio){estado('Al día · '+hora());return true}
+    if(!data&&!conTrabajo(DB)){estado('Al día · '+hora());return true}
+    const txt=JSON.stringify(DB),sello=new Date().toISOString();
+    const r=await SB.from('evaluaciones_ef').upsert({user_id:YO.id,curso_id:FILA,contenido:JSON.parse(txt),actualizado:sello},{onConflict:'user_id,curso_id'});
+    if(r.error)throw r.error;
+    marcaLS(VIS,sello);
+    if(JSON.stringify(DB)===txt)marcaLS(PEN,null);else subirPronto();
+    estado('Guardado en tu cuenta · '+hora());return true;
+  }catch(e){estado('Falta subir: se guarda en este equipo y sube con señal');return false}
 }
+function subirPronto(){if(!YO){estado('Solo en este equipo');return}clearTimeout(_tmr);_tmr=setTimeout(sincronizar,1500)}
+window.addEventListener('online',()=>{if(YO)sincronizar()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&YO&&leeLS(PEN))sincronizar()});
 
-function bajar(silencioso){
-  if(!syncListo())return Promise.resolve(false);
-  estado('Buscando cambios...');
-  return fetch(SY.url+'/rest/v1/test_fisico?id=eq.principal&select=datos,actualizado',{headers:cab()})
-    .then(r=>r.ok?r.json():detalle(r))
-    .then(j=>{
-      if(!j.length){estado('Sin datos en la nube todavia');return false}
-      const rem=j[0];
-      if(DB._act&&new Date(rem.actualizado)<=new Date(DB._act)){estado('Al dia · '+hora());return false}
-      const d=rem.datos;
-      if(d&&d.cursos){d._act=rem.actualizado;DB=d;save(true);estado('Actualizado desde la nube · '+hora());
-        if(!silencioso)render();return true}
-      return false;
-    })
-    .catch(e=>{estado('Error al leer · '+e);return false});
+/* Otra persona en el mismo equipo: lo de la anterior se aparta (si no alcanzó a subir) y no se mezcla */
+function entro(u){
+  const antes=leeLS(DUE);
+  if(antes&&antes!==u.id){
+    if(leeLS(PEN))marcaLS('cjp2_tcf_guardado:'+antes,JSON.stringify({db:DB,visto:leeLS(VIS)}));
+    [PEN,VIS,PROFE].forEach(k=>marcaLS(k,null));DB=seed();
+    try{const g=JSON.parse(leeLS('cjp2_tcf_guardado:'+u.id)||'null');if(g){DB=g.db;marcaLS(VIS,g.visto);marcaLS(PEN,'1');marcaLS('cjp2_tcf_guardado:'+u.id,null)}}catch(e){}
+    save(true);VIEW='inicio';
+  }
+  marcaLS(DUE,u.id);YO=u;
 }
-
-function subir(){
-  if(!syncListo())return Promise.resolve(false);
-  estado('Guardando en la nube...');
-  const ahora=new Date().toISOString();
-  DB._act=ahora;
-  return fetch(SY.url+'/rest/v1/test_fisico',{
-    method:'POST',
-    headers:Object.assign({},cab(),{'Prefer':'resolution=merge-duplicates'}),
-    body:JSON.stringify({id:'principal',datos:DB,actualizado:ahora})
-  }).then(r=>{
-    if(!r.ok)return detalle(r);
-    estado('Guardado en la nube · '+hora());return true;
-  }).catch(e=>{estado('Error al guardar · '+e);return false});
+async function iniciarCuenta(){
+  try{
+    await new Promise((ok,no)=>{const g=document.createElement('script');g.src='../lib/supabase-2.120.0.js';g.onload=ok;g.onerror=no;document.head.appendChild(g)});
+    SB=window.supabase.createClient(SY.url,SY.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'sb-evalef-auth'}});
+    const {data}=await SB.auth.getSession();
+    if(data&&data.session){entro(data.session.user);render();await sincronizar();return}
+  }catch(e){SB=SB||null}
+  estado('Solo en este equipo');
 }
-
-function subirPronto(){if(!syncListo()||typeof fetch!=='function')return;clearTimeout(_tmr);_tmr=setTimeout(subir,1500)}
+/* Nombre del profesor en los informes */
+if(leeLS(PROFE)===null&&HABIA)marcaLS(PROFE,'Prof. Felipe Sanhueza Cárdenas');
+const profeDoc=()=>{const p=leeLS(PROFE);if(p!==null)return p;try{return String(JSON.parse(leeLS('fichasjp2_ajustes')||'{}').enc4||'').replace(/\.$/,'')}catch(e){return ''}};
+const limpio=x=>String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Registro de evaluaciones ---------- */
 const ICO={
@@ -993,8 +999,7 @@ function upsert(aid,campo,valor){
 function imprimir(html){
   const p=document.getElementById('printarea');
   p.innerHTML='<style>'+ESTILO_DOC+'</style>'+html.replace('<div class="doc-esc"></div>','<div class="doc-esc">'+escudoDoc()+'</div>');
-  window.print();
-  setTimeout(()=>{p.innerHTML=''},600);
+  window.print();   // la hoja queda armada: en el iPhone el menú de impresión la lee después
 }
 
 function membrete(titulo,sub){
@@ -1002,7 +1007,7 @@ function membrete(titulo,sub){
     <div class="doc-esc"></div>
     <div class="doc-inst"><div class="doc-col">Colegio Juan Pablo II</div>
       <div class="doc-li">Los Lagos · Educación Física y Salud</div>
-      <div class="doc-li">Prof. Felipe Sanhueza Cárdenas</div></div>
+      ${profeDoc()?`<div class="doc-li">${limpio(profeDoc())}</div>`:''}</div>
     <div class="doc-emi">Emitido el ${(()=>{const p=hoy().split('-');return p[2]+'/'+p[1]+'/'+p[0]})()}</div>
   </div>
   <div class="doc-tit"><div class="doc-h1">${titulo}</div><div class="doc-sub">${sub}</div></div>`;
@@ -1022,7 +1027,7 @@ function bloqueFinal(lab,val){
 }
 
 function piePagina(){
-  return `<div class="doc-pie">Colegio Juan Pablo II · Educación Física y Salud · Prof. Felipe Sanhueza Cárdenas</div>`;
+  return `<div class="doc-pie">Colegio Juan Pablo II · Educación Física y Salud${profeDoc()?' · '+limpio(profeDoc()):''}</div>`;
 }
 
 const ESTILO_DOC = `
@@ -1231,16 +1236,13 @@ function cuerpoCurso(){
 function informeAlumno(){imprimir(cuerpoEstudiante())}
 
 function vDatos(){
-  const ok=syncListo();
-  let h=`<div class="card"><h2>Sincronización</h2>`;
-  h+=`<div class="hint" style="margin:0 0 10px">${ok?'Activa. Los cambios se guardan en la nube y aparecen en tus otros dispositivos. No hay nada que configurar.':'Sin configurar. Ahora los datos viven solo en este dispositivo.'}</div>`;
-  h+=`<div style="padding:9px 12px;background:#f3f5f9;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--txt2);margin-bottom:12px;word-break:break-word;line-height:1.35" id="syEstado">${SYNCEST||(ok?'Listo':'Falta la clave')}</div>`;
-  h+=`<label class="f">URL del proyecto</label><input type="text" id="syUrl" placeholder="https://xxxxx.supabase.co" value="${SY.url||''}">`;
-  h+=`<label class="f">Clave anon (publishable)</label><input type="text" id="syKey" placeholder="sb_publishable_..." value="${SY.key||''}">`;
-  h+=`<button type="button" class="oro" id="sySave">Activar sincronización</button>`;
-  h+=`<div class="row"><button type="button" id="syUp">Subir ahora</button><button type="button" id="syDown">Traer ahora</button></div>`;
-  h+=`</div>`;
-  h+=`<div class="card"><h2>Cómo usarla en varios dispositivos</h2><div class="hint">Abre esta misma dirección en el iPhone, la tablet o el computador. La conexión ya viene incluida: lo que registres en uno aparece en los otros al abrir la app.<br><br>Los campos de arriba solo hacen falta si algún día cambias de proyecto en Supabase.</div></div>`;
+  let h=`<div class="card"><h2>${YO?'Tu cuenta':'Entra con tu cuenta'}</h2>`;
+  h+=`<div class="hint" style="margin:0 0 10px">${YO?`${limpio(YO.email)}. Lo que registres aquí aparece en tus otros equipos.`:'Es la misma cuenta de Evaluaciones EF. Sin entrar, los resultados quedan solo en este equipo.'}</div>`;
+  h+=`<div style="padding:9px 12px;background:#f3f5f9;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--txt2);margin-bottom:12px;word-break:break-word;line-height:1.35" id="syEstado">${SYNCEST||'Solo en este equipo'}</div>`;
+  if(YO)h+=`<div class="row"><button type="button" id="syUp">Sincronizar ahora</button><button type="button" id="sySalir">Cerrar sesión</button></div>`;
+  else h+=`<label class="f">Correo</label><input type="email" id="syCorreo" autocomplete="username" autocapitalize="off"><label class="f">Contraseña</label><input type="password" id="syClave" autocomplete="current-password"><button type="button" class="oro" id="syEntrar">Entrar</button>`;
+  h+=`</div><div class="card"><h2>Tu nombre en los informes</h2><input type="text" id="profeNom" placeholder="Ej: Prof. Nombre Apellido" value="${limpio(profeDoc())}"></div>`;
+  if(!(DB.tests||[]).some(t=>(t.evals||[]).length))h+=`<div class="card"><h2>¿Usabas la app antes?</h2><div class="hint" style="margin:0 0 10px">Trae los resultados que guardaste con la versión anterior.</div><button type="button" class="gh" id="syAntes">Traer mis datos anteriores</button></div>`;
   return h;
 }
 
@@ -1386,20 +1388,26 @@ function bind(){
   if($('estNext'))$('estNext').addEventListener('click',()=>{if(p0<c0.alumnos.length-1){DB.alumno=c0.alumnos[p0+1].id;save();render()}});
   if($('addAdapt')){$('addAdapt').addEventListener('click',()=>{const aid=$('selAluAd').value;const tid=$('selTestAd').value;const desc=$('descAdapt').value.trim();if(!desc)return;if(!DB.adaptaciones[aid])DB.adaptaciones[aid]={};DB.adaptaciones[aid][tid]=desc;save();render();toast('Adaptación guardada')})}
   document.querySelectorAll('[id^="delAd"]').forEach(b=>b.addEventListener('click',()=>{const [aid,tid]=b.id.slice(5).split('-');if(DB.adaptaciones[aid])delete DB.adaptaciones[aid][tid];save();render()}));
-  if($('sySave')){$('sySave').addEventListener('click',()=>{
-    const u=$('syUrl').value.trim().replace(/\/+$/,''), k=$('syKey').value.trim();
-    if(!u||!k){toast('Faltan la URL o la clave');return}
-    SY={url:u,key:k};
-    try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}
-    estado('Probando conexión...');
-    bajar(true).then(()=>subir()).then(ok=>{toast(ok?'Sincronización activa':'Revisa la URL y la clave')});
-  })}
-  if($('syUp'))$('syUp').addEventListener('click',()=>subir().then(ok=>toast(ok?'Datos subidos':'No se pudo subir')));
-  if($('syDown'))$('syDown').addEventListener('click',()=>bajar().then(ok=>toast(ok?'Datos actualizados':'Sin cambios nuevos')));
+  if($('profeNom'))$('profeNom').addEventListener('input',e=>marcaLS(PROFE,e.target.value.trim()));
+  if($('syEntrar'))$('syEntrar').addEventListener('click',async()=>{
+    if(!SB){toast('Sin conexión: intenta de nuevo');iniciarCuenta();return}
+    estado('Entrando…');
+    const {data,error}=await SB.auth.signInWithPassword({email:$('syCorreo').value.trim(),password:$('syClave').value});
+    if(error){estado(/invalid/i.test(error.message)?'Correo o contraseña incorrectos':'No se pudo entrar: '+error.message);return}
+    entro(data.user);render();const ok=await sincronizar();toast(ok?'Cuenta conectada':'Entraste, falta sincronizar');
+  });
+  if($('sySalir'))$('sySalir').addEventListener('click',async()=>{await _fila;try{await SB.auth.signOut()}catch(e){}YO=null;estado('Solo en este equipo');render()});
+  if($('syUp'))$('syUp').addEventListener('click',()=>sincronizar().then(ok=>toast(ok?'Todo al día':'No se pudo: queda en este equipo')));
+  if($('syAntes'))$('syAntes').addEventListener('click',async()=>{
+    try{const r=await fetch(SY.url+'/rest/v1/test_fisico?id=eq.principal&select=datos',{headers:{apikey:SY.key}});const j=r.ok?await r.json():[];
+      if(!j.length||!j[0].datos||!j[0].datos.cursos){toast('No hay datos anteriores');return}
+      if(!confirm('Se reemplaza lo que hay en este equipo por esos datos. ¿Seguir?'))return;
+      DB=j[0].datos;delete DB._act;save();render();toast('Datos recuperados')}catch(e){toast('Sin conexión')}
+  });
 }
 
 render();
-try{if(syncListo()&&typeof fetch==='function')bajar(false)}catch(e){}
+iniciarCuenta();
 </script>
 </body>
 </html>
