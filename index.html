@@ -23,7 +23,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 main{padding:14px 14px 20px;max-width:820px;margin:0 auto;overflow-x:hidden}
 .card h3{margin:8px 0 6px;font-size:13px;font-weight:700;color:var(--azul)}
 label.f{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin:0 0 4px}
-select,input[type=text],input[type=date],textarea{width:100%;max-width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--linea);border-radius:10px;
+select,input[type=text],input[type=date],input[type=email],input[type=password],textarea{width:100%;max-width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--linea);border-radius:10px;
   font-size:16px;font-family:inherit;background:#fff;color:var(--txt);margin-bottom:8px}
 select{max-width:100%;text-overflow:ellipsis;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--txt2) 50%),linear-gradient(135deg,var(--txt2) 50%,transparent 50%);
   background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
@@ -112,7 +112,7 @@ header{background:linear-gradient(135deg,#00a8f5 0%,#0089c9 48%,#0a4d78 100%);co
   text-align:center;font-weight:700;font-size:15px;padding:8px 4px}
 
 /* ===== Metricas ===== */
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin-bottom:12px}
 .mcard{border-radius:18px;padding:14px;display:flex;align-items:center;gap:11px;border:1px solid transparent}
 .mcard .bola{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:rgba(255,255,255,.75);
   display:flex;align-items:center;justify-content:center}
@@ -271,6 +271,9 @@ nav a.on::before{content:'';position:absolute;top:-8px;left:50%;transform:transl
   #printarea{display:block!important;padding:0}
   @page{size:letter;margin:1.2cm}
 }
+
+#syEntrar{margin-top:12px}.aviso-anio{border-left:6px solid #d4a017;font-size:14.5px;line-height:1.45}.aviso-anio button{margin-top:10px}.gh.anio-b{color:var(--txt);opacity:1;margin-top:8px;margin-bottom:0;width:100%}
+@media print{.aviso-anio{display:none}}
 </style>
 <style>html{overscroll-behavior-y:none}</style>
 <script>
@@ -332,7 +335,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 <div class="toast" id="toast"></div>
 
 <script>
-const VER='57';
+const VER='58';
 (document.getElementById('vtag')||{}).textContent=VER;
 
 /* Autoactualizacion: si en el servidor hay una version mas nueva, recarga solo */
@@ -373,7 +376,7 @@ function seed(){
       {id:'flex',n:'Flexiones de brazo',ico:'📏',tipo:'num',u:'rep',mejor:'mayor',c1:15,c2:10,evals:[]},
       {id:'tro',n:'Trote',ico:'🏃',tipo:'num',u:'rep',mejor:'mayor',c1:100,c2:70,evals:[]}
     ],
-    cursos:[],adaptaciones:{},activo:null,alumno:null
+    cursos:[],adaptaciones:{},activo:null,alumno:null,anio:ANIO()
   };
   const c5={id:uid(),n:'5º Básico',alumnos:[]};
   db.cursos.push(c5);
@@ -382,17 +385,18 @@ function seed(){
   return db;
 }
 
-let DB;
+let DB,ANT_=0,DBHOY=null,VERTXT='';   // ANT_: año anterior abierto solo para consultar
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 const HABIA=!!(DB&&DB.cursos);
 if(!HABIA){DB=seed()}
+if(!DB.anio)DB.anio=HABIA&&((DB.cursos||[]).some(c=>c.alumnos.length)||(DB.tests||[]).some(t=>(t.evals||[]).length))?2026:ANIO();
 const _ve=DB.tests&&DB.tests.find(t=>t.id==='vel');
 if(_ve){if(typeof _ve.mts!=='number'){const m=/(\d+)\s*m/.exec(_ve.n);_ve.mts=m?parseInt(m[1],10):20}
   _ve.n='Velocidad';_ve.u='s'}
 const _pl=DB.tests&&DB.tests.find(t=>t.id==='pla');
 if(_pl){_pl.op=['L','NL'];if(typeof _pl.seg!=='number')_pl.seg=30;
   (_pl.evals||[]).forEach(e=>{if(e.val==='P')e.val='NL'})}
-const save=(local)=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar')}if(!local){marcaLS(PEN,'1');subirPronto()}};
+const save=(local)=>{if(ANT_){cuidaVer();return}try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar')}if(!local){marcaLS(PEN,'1');subirPronto()}};
 const PEN='cjp2_tcf_pend',VIS='cjp2_tcf_visto',DUE='cjp2_tcf_dueno',PROFE='cjp2_tcf_profe';
 const leeLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const marcaLS=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
@@ -413,7 +417,7 @@ function render(){
   let html='';
   try{html=v[VIEW]?v[VIEW]():''}
   catch(err){html=`<div class="card"><h2>No se pudo abrir esta sección</h2><div class="hint">${(err&&err.message)||err}</div><button type="button" class="cta" id="goIni" style="margin-top:12px"><span class="ico">🏠</span>Volver al inicio<span class="arrow">›</span></button></div>`}
-  document.getElementById('app').innerHTML=html;
+  document.getElementById('app').innerHTML=avisoAnio()+html;
   if(VIEW!==LASTVIEW){window.scrollTo(0,0);LASTVIEW=VIEW}else{window.scrollTo(0,y)}
   bind();
 }
@@ -461,7 +465,7 @@ function gruposExternos(){
   const res=[];
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
-    if(k===KEY||k===SKEY)continue;
+    if(k===KEY||k===SKEY||k.startsWith('cjp2_tcf'))continue;
     let v; try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
     const g=[]; buscarGrupos(v,'',g,0);
     g.forEach(x=>res.push({app:k, ruta:x.ruta, nombres:x.nombres}));
@@ -546,7 +550,7 @@ function vInicio(){
   const alumnos=DB.cursos.reduce((n,x)=>n+x.alumnos.length,0);
 
   let h=`<div class="card hero">
-    <div class="chip"><i></i>Año escolar ${ANIO()}</div>
+    <div class="chip"><i></i>Año escolar ${DB.anio}</div>
     <h1 class="titulo">Test de Condición Física</h1>
     <p>Registra los seis tests físicos de <span class="oro">5º a 8º básico</span>, con asistencia, resultados por fecha y comparación entre evaluaciones.</p>
   </div>`;
@@ -623,7 +627,7 @@ function vEvaluaciones(){
       <div class="chip"><i></i>En evaluación</div>
       <h1 class="titulo">${nomTest(t)}</h1>
       <div class="meta">${c.alumnos.length} estudiantes${t.u?' · resultado en '+nomUni(t.u):''}${t.tipo==='logro'?' · logrado o no logrado':''}</div>
-      <div class="codigo">EF ${t.id.toUpperCase()} · ${c.n} · ${ANIO()}</div>
+      <div class="codigo">EF ${t.id.toUpperCase()} · ${c.n} · ${DB.anio}</div>
     </div><div class="tbig">${icoSVG(t.id)}</div></div>
     <div id="extra">${extraHTML()}</div>
     <div class="fecharow"><label for="evalFecha">Fecha</label><input type="date" id="evalFecha" value="${hoy()}"></div>
@@ -691,7 +695,7 @@ function pintarCabTest(){
   const me=document.querySelector('.thero .meta');
   if(me)me.textContent=`${c.alumnos.length} estudiantes`+(t.u?' · resultado en '+nomUni(t.u):'')+(t.tipo==='logro'?' · logrado o no logrado':'');
   const co=document.querySelector('.thero .codigo');
-  if(co)co.textContent=`EF ${t.id.toUpperCase()} · ${c.n} · ${ANIO()}`;
+  if(co)co.textContent=`EF ${t.id.toUpperCase()} · ${c.n} · ${DB.anio}`;
 }
 
 function refrescar(){
@@ -752,7 +756,7 @@ function vAlumno(){
     <div class="thero"><div class="txt">
       <div class="chip"><i></i>${c.n}</div>
       <h1 class="titulo" style="font-size:23px">${a.n}</h1>
-      <div class="meta">Ficha individual de condición física · ${ANIO()}</div>
+      <div class="meta">Ficha individual de condición física · ${DB.anio}</div>
     </div></div>
     <div class="mgrid" style="margin-top:14px;margin-bottom:0">
       ${cuadro('m-az','test','Con registro',conReg+'/'+DB.tests.length)}
@@ -917,7 +921,7 @@ const SKEY='cjp2_tcf_sync';
 const SY={url:'https://oktinlfoxjdohjukhwqw.supabase.co',key:'sb_publishable_xcSV6janC_6H0PqWcMvrAg_lyCU6cj1'};
 const FILA='test-fisico';
 let SB=null,YO=null,SYNCEST='';
-let _tmr=null,_fila=Promise.resolve();
+let _otra=0,_tmr=null,_fila=Promise.resolve();
 const hora=()=>new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
 const inst=t=>{const v=Date.parse(t||'');return isFinite(v)?v:0};
 const conTrabajo=d=>!!d&&(d.cursos||[]).some(c=>c.alumnos.length)||!!d&&(d.tests||[]).some(t=>(t.evals||[]).length);
@@ -932,6 +936,7 @@ function estado(t){SYNCEST=t;
 function preguntar(){return confirm('Hay resultados guardados desde otro equipo que son distintos a los de este.\n\nAceptar: quedarse con los de ESTE equipo.\nCancelar: traer los del OTRO equipo.')}
 function sincronizar(){return (_fila=_fila.then(_sincronizar,_sincronizar))}
 async function _sincronizar(){
+  if(ANT_)return true;
   if(!SB||!YO){estado('Solo en este equipo');return false}
   estado('Sincronizando…');
   try{
@@ -939,15 +944,24 @@ async function _sincronizar(){
     if(error)throw error;
     const otro=data&&inst(data.actualizado)!==inst(leeLS(VIS));
     const mio=leeLS(PEN)||(otro&&!leeLS(VIS)&&conTrabajo(DB)&&JSON.stringify(DB)!==JSON.stringify(data.contenido));
+    /* En otro equipo ya empezó el año siguiente: lo que quedó aquí es del año anterior y nunca lo reemplaza */
+    if(data&&data.contenido&&data.contenido.cursos&&anioDe(data.contenido)>DB.anio){
+      if(mio&&conTrabajo(DB)&&confirm(`En otro equipo ya empezaste ${anioDe(data.contenido)}. Aquí quedaron resultados de ${DB.anio} que no alcanzaron a subir.\n\nAceptar: guardarlos en ${DB.anio}.\nCancelar: descartarlos.`))await subeAnio(DB);
+      DB=data.contenido;save(true);marcaLS(VIS,data.actualizado);marcaLS(PEN,null);render();estado('Al día · '+hora());return true;
+    }
     if(data&&otro&&(!mio||!preguntar())){
-      if(data.contenido&&data.contenido.cursos){DB=data.contenido;save(true);marcaLS(VIS,data.actualizado);marcaLS(PEN,null);render()}
+      if(data.contenido&&data.contenido.cursos){DB=data.contenido;DB.anio=anioDe(DB);save(true);marcaLS(VIS,data.actualizado);marcaLS(PEN,null);render()}
       estado('Al día · '+hora());return true;
     }
     if(data&&!mio){estado('Al día · '+hora());return true}
     if(!data&&!conTrabajo(DB)){estado('Al día · '+hora());return true}
     const txt=JSON.stringify(DB),sello=new Date().toISOString();
-    const r=await SB.from('evaluaciones_ef').upsert({user_id:YO.id,curso_id:FILA,contenido:JSON.parse(txt),actualizado:sello},{onConflict:'user_id,curso_id'});
+    /* Solo reemplaza lo que se acaba de leer: si otro equipo guardó entremedio, se vuelve a mirar */
+    const r=data?await SB.from('evaluaciones_ef').update({contenido:JSON.parse(txt),actualizado:sello}).eq('user_id',YO.id).eq('curso_id',FILA).eq('actualizado',data.actualizado).select('curso_id')
+      :await SB.from('evaluaciones_ef').upsert({user_id:YO.id,curso_id:FILA,contenido:JSON.parse(txt),actualizado:sello},{onConflict:'user_id,curso_id'});
     if(r.error)throw r.error;
+    if(data&&!(r.data||[]).length){if(++_otra>3){_otra=0;throw new Error('ocupado')}return _sincronizar()}
+    _otra=0;
     marcaLS(VIS,sello);
     if(JSON.stringify(DB)===txt)marcaLS(PEN,null);else subirPronto();
     estado('Guardado en tu cuenta · '+hora());return true;
@@ -963,7 +977,7 @@ function entro(u){
   if(antes&&antes!==u.id){
     if(leeLS(PEN))marcaLS('cjp2_tcf_guardado:'+antes,JSON.stringify({db:DB,visto:leeLS(VIS)}));
     [PEN,VIS,PROFE].forEach(k=>marcaLS(k,null));DB=seed();
-    try{const g=JSON.parse(leeLS('cjp2_tcf_guardado:'+u.id)||'null');if(g){DB=g.db;marcaLS(VIS,g.visto);marcaLS(PEN,'1');marcaLS('cjp2_tcf_guardado:'+u.id,null)}}catch(e){}
+    try{const g=JSON.parse(leeLS('cjp2_tcf_guardado:'+u.id)||'null');if(g){DB=g.db;DB.anio=anioDe(DB);marcaLS(VIS,g.visto);marcaLS(PEN,'1');marcaLS('cjp2_tcf_guardado:'+u.id,null)}}catch(e){}
     save(true);VIEW='inicio';
   }
   marcaLS(DUE,u.id);YO=u;
@@ -976,6 +990,80 @@ async function iniciarCuenta(){
     if(data&&data.session){entro(data.session.user);render();await sincronizar();return}
   }catch(e){SB=SB||null}
   estado('Solo en este equipo');
+}
+/* ---------- Año escolar ----------
+   Al empezar un año se guarda completo el que termina (fila "test-fisico-2026" de la cuenta y copia en el equipo).
+   Solo cuando esa copia está comprobada se limpian los resultados. */
+const anioDe=d=>Number(d&&d.anio)||2026;
+const filaAnio=y=>FILA+'-'+y, locAnio=y=>'cjp2_tcf_anio_'+y;
+const fijo=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);
+const puedeEmpezar=()=>{const d=new Date(),y=DB.anio+1;return y<=d.getFullYear()||(d.getMonth()===11&&y===d.getFullYear()+1)};
+async function subeAnio(d){
+  const {error}=await SB.from('evaluaciones_ef').upsert({user_id:YO.id,curso_id:filaAnio(d.anio),contenido:JSON.parse(JSON.stringify(d)),actualizado:new Date().toISOString()},{onConflict:'user_id,curso_id'});
+  if(error)throw error;
+}
+async function leeAnio(y){
+  if(SB&&YO){const {data,error}=await SB.from('evaluaciones_ef').select('contenido').eq('user_id',YO.id).eq('curso_id',filaAnio(y)).maybeSingle();if(!error&&data&&data.contenido)return data.contenido}
+  try{const g=JSON.parse(leeLS(locAnio(y))||'null');if(g&&(!g.de||!YO||g.de===YO.id))return g.db}catch(e){}
+  return null;
+}
+/* La nómina que sube es la del curso anterior del mismo paralelo: 5º A pasa a 6º A */
+function nominaNueva(c,modo){
+  if(modo==='vacias')return[]; if(modo==='iguales')return c.alumnos;
+  const m=/\d+/.exec(c.n);if(!m)return[];
+  const nor=t=>t.toLowerCase().replace(/[°ºª\s]/g,''),busca=nor(c.n.replace(/\d+/,String(+m[0]-1))),o=DB.cursos.find(x=>nor(x.n)===busca);
+  return o?o.alumnos:[];
+}
+let pasando=false;
+async function empezarAnio(modo){
+  if(pasando||ANT_)return;pasando=true;const viejo=DB.anio,y=viejo+1,di=t=>{const e=document.getElementById('anioTxt');if(e)e.textContent=t};
+  try{
+    if(YO){
+      di('Guardando '+viejo+'…');
+      if(!await sincronizar()||leeLS(PEN))throw new Error('Hay resultados que todavía no suben a tu cuenta. Espera a tener buena señal e intenta de nuevo.');
+      if(DB.anio!==viejo){render();return}
+      await subeAnio(DB);const {data,error}=await SB.from('evaluaciones_ef').select('contenido').eq('user_id',YO.id).eq('curso_id',filaAnio(viejo)).maybeSingle();
+      if(error||!data||fijo(data.contenido)!==fijo(DB))throw new Error('La copia de '+viejo+' no quedó completa. No se cambió nada: intenta de nuevo.');
+    }
+    const txt=JSON.stringify({de:YO?YO.id:'',db:DB});marcaLS(locAnio(viejo),txt);
+    if(!YO&&leeLS(locAnio(viejo))!==txt)throw new Error('No hay espacio en este equipo para guardar '+viejo+'. No se cambió nada.');
+    const n=JSON.parse(JSON.stringify(DB));n.anio=y;n.cursos.forEach((c,i)=>{c.alumnos=JSON.parse(JSON.stringify(nominaNueva(DB.cursos[i],modo)))});
+    n.tests.forEach(t=>t.evals=[]);const ids=new Set(n.cursos.flatMap(c=>c.alumnos.map(a=>a.id)));Object.keys(n.adaptaciones||{}).forEach(k=>{if(!ids.has(k))delete n.adaptaciones[k]});
+    n.alumno=null;DB=n;save();VIEW='cursos';render();toast('Listo: ya estás en '+y);
+    alert(`Ya estás en ${y}.${modo==='suben'?' Cada curso trae a los estudiantes del curso anterior; en 5º falta cargar la nómina.':''}\n\nRevisa los nombres antes de evaluar. Los resultados de ${viejo} están en Datos, en «Año escolar».`);
+  }catch(e){di(/fetch|network|Load failed/i.test(e.message||'')?'Se cortó la conexión. No se perdió nada: intenta de nuevo.':(e.message||'No se pudo. No se cambió nada.'))}
+  finally{pasando=false}
+}
+async function verAnio(y){
+  estado('Abriendo '+y+'…');const d=await leeAnio(y).catch(()=>null);estado(YO?'Al día · '+hora():'Solo en este equipo');
+  if(!d||!d.cursos){toast('No se pudo abrir. Revisa tu conexión');return}
+  await _fila;   // que ninguna subida a medias confunda los dos años
+  DBHOY=DB;DB=JSON.parse(JSON.stringify(d));DB.anio=y;ANT_=y;VERTXT=huella();VIEW='inicio';render();
+}
+function volverHoy(){DB=DBHOY;DBHOY=null;ANT_=0;VIEW='inicio';render();if(leeLS(PEN))subirPronto()}
+const huella=()=>JSON.stringify([DB.cursos,DB.tests,DB.adaptaciones]);
+/* Un año anterior no se cambia: si algo se tocó, vuelve a quedar como estaba */
+function cuidaVer(){if(huella()===VERTXT)return;const [c,t,a]=JSON.parse(VERTXT);DB.cursos=c;DB.tests=t;DB.adaptaciones=a;clearTimeout(cuidaVer.t);cuidaVer.t=setTimeout(()=>{render();toast(ANT_+' es solo para consultar')},30)}
+function avisoAnio(){
+  if(ANT_)return `<div class="card aviso-anio"><b>Estás viendo ${ANT_}.</b> Es solo para consultar e imprimir.<button type="button" class="oro" id="anioVolver">Volver a ${DBHOY.anio}</button></div>`;
+  if(DB.anio<ANIO()&&conTrabajo(DB)&&VIEW!=='datos')return `<div class="card aviso-anio"><b>Tus cursos siguen en ${DB.anio}.</b> Empieza ${DB.anio+1} para partir sin resultados anteriores.<button type="button" class="oro" id="anioIr">Empezar ${DB.anio+1}</button></div>`;
+  return '';
+}
+function tarjetaAnio(){
+  if(ANT_)return '';const y=DB.anio,p=puedeEmpezar()&&conTrabajo(DB);
+  return `<div class="card"><h2>Año escolar ${y}</h2><div class="hint" style="margin:0 0 10px" id="anioTxt">${p?`Cuando termines ${y}, empieza ${y+1} aquí. Los resultados de ${y} quedan guardados y puedes verlos cuando quieras.`:`En diciembre podrás preparar ${y+1} desde aquí.`}</div>
+    ${p?`<label class="f">Nóminas para ${y+1}</label><select id="anioNom"><option value="suben">Suben de curso (5º pasa a 6º)</option><option value="iguales">Dejar las nóminas como están</option><option value="vacias">Empezar con nóminas vacías</option></select><button type="button" class="oro" id="anioOk" style="margin-top:10px">Empezar ${y+1}</button>`:''}
+    <div id="aniosAnt"></div></div>`;
+}
+async function pintaAnios(){
+  const caja=document.getElementById('aniosAnt');if(!caja)return;const Y=new Set();
+  for(let y=2026;y<DB.anio;y++){let g=null;try{g=JSON.parse(leeLS(locAnio(y))||'null')}catch(e){}if(g&&(!g.de||!YO||g.de===YO.id))Y.add(y)}
+  if(SB&&YO)try{const {data}=await SB.from('evaluaciones_ef').select('curso_id').eq('user_id',YO.id).like('curso_id',FILA+'-%');(data||[]).forEach(f=>{const y=+f.curso_id.slice(FILA.length+1);if(y>2000&&y<DB.anio)Y.add(y)})}catch(e){}
+  const L=[...Y].sort((a,b)=>b-a),limpio_=!DB.tests.some(t=>(t.evals||[]).length);if(!document.getElementById('aniosAnt'))return;
+  caja.innerHTML=L.map(y=>`<button type="button" class="gh anio-b" data-y="${y}">Ver ${y}</button>`).join('')+(limpio_&&L.includes(DB.anio-1)?`<button type="button" class="gh anio-b" data-des="${DB.anio-1}">Me equivoqué: volver a ${DB.anio-1}</button>`:'');
+  caja.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.y){verAnio(+b.dataset.y);return}
+    if(!confirm('Vuelves a '+b.dataset.des+' con sus nóminas y resultados. ¿Seguir?'))return;const d=await leeAnio(+b.dataset.des).catch(()=>null);if(!d||!d.cursos){toast('No se pudo. Revisa tu conexión');return}
+    DB=JSON.parse(JSON.stringify(d));DB.anio=+b.dataset.des;save();render();toast('Volviste a '+DB.anio)};
 }
 /* Nombre del profesor en los informes */
 if(leeLS(PROFE)===null&&HABIA)marcaLS(PROFE,'Prof. Felipe Sanhueza Cárdenas');
@@ -1338,13 +1426,15 @@ function cuerpoCurso(){
 function informeAlumno(){imprimir(cuerpoEstudiante())}
 
 function vDatos(){
+  if(ANT_)return `<div class="card"><h2>Datos</h2><div class="hint">Vuelve a ${DBHOY.anio} para ver tu cuenta y los ajustes.</div></div>`;
   let h=`<div class="card"><h2>${YO?'Tu cuenta':'Entra con tu cuenta'}</h2>`;
   h+=`<div class="hint" style="margin:0 0 10px">${YO?`${limpio(YO.email)}. Lo que registres aquí aparece en tus otros equipos.`:'Es la misma cuenta de Evaluaciones EF. Sin entrar, los resultados quedan solo en este equipo.'}</div>`;
   h+=`<div style="padding:9px 12px;background:#f3f5f9;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--txt2);margin-bottom:12px;word-break:break-word;line-height:1.35" id="syEstado">${SYNCEST||'Solo en este equipo'}</div>`;
   if(YO)h+=`<div class="row"><button type="button" id="syUp">Sincronizar ahora</button><button type="button" id="sySalir">Cerrar sesión</button></div>`;
   else h+=`<label class="f">Correo</label><input type="email" id="syCorreo" autocomplete="username" autocapitalize="off"><label class="f">Contraseña</label><input type="password" id="syClave" autocomplete="current-password"><button type="button" class="oro" id="syEntrar">Entrar</button>`;
   h+=`</div><div class="card"><h2>Tu nombre en los informes</h2><input type="text" id="profeNom" placeholder="Ej: Prof. Nombre Apellido" value="${limpio(profeDoc())}"></div>`;
-  if(!(DB.tests||[]).some(t=>(t.evals||[]).length))h+=`<div class="card"><h2>¿Usabas la app antes?</h2><div class="hint" style="margin:0 0 10px">Trae los resultados que guardaste con la versión anterior.</div><button type="button" class="gh" id="syAntes">Traer mis datos anteriores</button></div>`;
+  h+=tarjetaAnio();
+  if(DB.anio===2026&&!(DB.tests||[]).some(t=>(t.evals||[]).length))h+=`<div class="card"><h2>¿Usabas la app antes?</h2><div class="hint" style="margin:0 0 10px">Trae los resultados que guardaste con la versión anterior.</div><button type="button" class="gh" id="syAntes">Traer mis datos anteriores</button></div>`;
   return h;
 }
 
@@ -1490,6 +1580,10 @@ function bind(){
   if($('estNext'))$('estNext').addEventListener('click',()=>{if(p0<c0.alumnos.length-1){DB.alumno=c0.alumnos[p0+1].id;save();render()}});
   if($('addAdapt')){$('addAdapt').addEventListener('click',()=>{const aid=$('selAluAd').value;const tid=$('selTestAd').value;const desc=$('descAdapt').value.trim();if(!desc)return;if(!DB.adaptaciones[aid])DB.adaptaciones[aid]={};DB.adaptaciones[aid][tid]=desc;save();render();toast('Adaptación guardada')})}
   document.querySelectorAll('[id^="delAd"]').forEach(b=>b.addEventListener('click',()=>{const [aid,tid]=b.id.slice(5).split('-');if(DB.adaptaciones[aid])delete DB.adaptaciones[aid][tid];save();render()}));
+  if($('anioVolver'))$('anioVolver').addEventListener('click',volverHoy);
+  if($('anioIr'))$('anioIr').addEventListener('click',()=>{VIEW='datos';render();const e=$('anioNom');if(e)e.scrollIntoView({block:'center'})});
+  if($('anioOk'))$('anioOk').addEventListener('click',()=>{const m=$('anioNom').value;if(confirm(`Se guarda ${DB.anio} completo y empieza ${DB.anio+1} sin resultados. ¿Seguir?`))empezarAnio(m)});
+  if($('aniosAnt'))pintaAnios();
   if($('profeNom'))$('profeNom').addEventListener('input',e=>marcaLS(PROFE,e.target.value.trim()));
   if($('syEntrar'))$('syEntrar').addEventListener('click',async()=>{
     if(!SB){toast('Sin conexión: intenta de nuevo');iniciarCuenta();return}
