@@ -1,6 +1,6 @@
 /* Service worker de Test de Condición Física.
    Sirve solo su propia carpeta: así no interfiere con las otras apps del mismo dominio. */
-const CACHE = "testef-v53";
+const CACHE = "testef-v54";
 const BASE = new URL("./", self.location).pathname;
 const BASICOS = [BASE, BASE + "index.html", BASE + "manifest.json", BASE + "icon-192.png", BASE + "icon-512.png"];
 
