@@ -326,7 +326,7 @@ nav a.on::before{content:'';position:absolute;top:-8px;left:50%;transform:transl
 <div class="toast" id="toast"></div>
 
 <script>
-const VER='55';
+const VER='56';
 
 /* Autoactualizacion: si en el servidor hay una version mas nueva, recarga solo */
 setTimeout(()=>{
@@ -1050,7 +1050,7 @@ function modeloDoc(html){
     else if(/doc-panel/.test(k)){const c=[...e.querySelectorAll('td')];cont.push({table:{widths:c.map((_,i)=>i===c.length-1?'auto':'*'),body:[c.map((x,i)=>({text:txt(x),fontSize:9.5,bold:!i,color:i?'#33454f':AZUL,fillColor:'#f1f5f8',alignment:i===0?'left':i===c.length-1?'right':'center'}))]},layout:{hLineWidth:()=>.5,vLineWidth:i=>i===0||i===c.length?.5:0,hLineColor:()=>'#c9d6df',vLineColor:()=>'#c9d6df',paddingLeft:()=>8,paddingRight:()=>8,paddingTop:()=>5,paddingBottom:()=>5}})}
     else if(/doc-sec/.test(k)){if(pend)cont.push(pend);const q=[...e.querySelectorAll('span')];pend={columns:[{text:txt(q[0]),fontSize:11,bold:true,color:AZUL,width:'*'},...(q[1]?[{text:txt(q[1]).replace(/^·\s*/,''),fontSize:8.5,color:'#46596a',alignment:'right',width:'auto',margin:[0,2,0,0]}]:[])],margin:[0,9,0,4]}}
     else if(e.tagName==='TABLE')pon(tabla(e));
-    else if(/doc-final/.test(k)){const a=txt(e.querySelector('span')),b=txt(e.querySelector('b'));cont.push({margin:[0,10,0,0],table:{dontBreakRows:true,widths:['*','auto'],body:[[{text:a,fontSize:11,bold:true,color:AZUL,fillColor:'#e4f0f8',margin:[0,2,0,0]},{text:b,fontSize:13,bold:true,color:AZUL,fillColor:'#e4f0f8'}]]},layout:{hLineWidth:()=>.5,vLineWidth:i=>i===1?0:.5,hLineColor:()=>GRIS,vLineColor:()=>GRIS,paddingLeft:()=>10,paddingRight:()=>10,paddingTop:()=>5,paddingBottom:()=>5}})}});
+    else if(/doc-final/.test(k)){const a=txt(e.querySelector('span')),b=txt(e.querySelector('b'));cont.push({margin:[0,10,0,0],table:{widths:['*','auto'],body:[[{text:a,fontSize:11,bold:true,color:AZUL,fillColor:'#e4f0f8',margin:[0,2,0,0]},{text:b,fontSize:13,bold:true,color:AZUL,fillColor:'#e4f0f8'}]]},layout:{hLineWidth:()=>.5,vLineWidth:i=>i===1?0:.5,hLineColor:()=>GRIS,vLineColor:()=>GRIS,paddingLeft:()=>10,paddingRight:()=>10,paddingTop:()=>5,paddingBottom:()=>5}})}});
   if(pend)cont.push(pend);
   return {titulo:txt(raiz.querySelector('.doc-h1')),cont,apaisado,util};
 }
