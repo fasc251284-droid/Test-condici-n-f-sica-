@@ -319,6 +319,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   body > main{max-width:none!important; width:auto; margin:0 0 0 var(--lado)!important; padding:22px max(28px, calc((100vw - var(--lado) - 1180px)/2)) 40px!important}
   nav a.on .cap{background:transparent; box-shadow:none} nav a .cap{width:28px} nav a{letter-spacing:0; color:#5d7385}
   header{padding-left:24px; padding-right:24px}
+  body{overflow:visible; overflow-x:clip}   /* la cabecera se queda arriba al bajar */
   .mgrid{grid-template-columns:repeat(4,minmax(0,1fr))} .testgrp{grid-template-columns:repeat(3,minmax(0,1fr))}
   .evrow{display:grid; grid-template-columns:minmax(0,1fr) 300px; align-items:center; gap:16px; padding:7px 0} .evtop{margin:0} .evtop .nm{font-size:15px} .evrow:hover{background:#f7fafd}
   #app:has(> #goEval){display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px} #app:has(> #goEval) > :not(.fila):not(.cta){grid-column:1 / -1} #app:has(> #goEval) > .cta, #app:has(> #goEval) > .fila{margin-bottom:12px}}
@@ -353,7 +354,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 <div class="toast" id="toast"></div>
 
 <script>
-const VER='59';
+const VER='60';
 (document.getElementById('vtag')||{}).textContent=VER;
 
 /* Autoactualizacion: si en el servidor hay una version mas nueva, recarga solo */
